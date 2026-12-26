@@ -9,7 +9,7 @@ using Timer = System.Windows.Forms.Timer;
 using System.Reflection;
 
 [assembly: AssemblyTitle("翻页笔助手")]
-[assembly: AssemblyDescription("星光咖啡馆与死神之蝶 / 千恋＊万花")]
+[assembly: AssemblyDescription("GalPen · Windows 翻页笔游戏助手")]
 [assembly: AssemblyVersion("1.1.0.0")]
 class GalPen : NativeWindow, IDisposable
 {
@@ -177,13 +177,7 @@ class GalPen : NativeWindow, IDisposable
         {
             using (var p = Process.GetProcessById((int)pid))
             {
-                switch (p.ProcessName.ToLowerInvariant())
-                {
-                    case "cafestella":
-                        return "星光咖啡馆";
-                    case "senrenbanka":
-                        return "千恋＊万花";
-                }
+                return settings.Games.Match(p.ProcessName, () => p.MainModule.FileName);
             }
         }
         catch (ArgumentException)
@@ -276,7 +270,7 @@ class GalPen : NativeWindow, IDisposable
 
         string msg = paused ? "已暂停" : !connected ? "未检测到翻页笔接收器" : !active ? "接收器已连接 · 等待游戏切到前台" : conflict ? "部分按键被其他程序占用" : game + " · 改键已生效";
         status.Text = msg;
-        tray.Text = "翻页笔助手  |  " + msg;
+        tray.Text = "翻页笔助手  |  " + (msg.Length > 48 ? msg.Substring(0, 47) + "…" : msg);
     }
 
     void SetChoice(int i, int value)
@@ -289,7 +283,7 @@ class GalPen : NativeWindow, IDisposable
 
     void Help()
     {
-        MessageBox.Show("接收器  ·  Wireless Present  " + (connected ? "已连接" : "未连接") + "\n\n仅在《星光咖啡馆与死神之蝶》和《千恋＊万花》处于前台时改键。键盘的同名键也会生效。\n\n" + rows[0].Text + "\n" + rows[1].Text + "\n" + rows[2].Text + "\n\n在对话画面短按确认键继续，遇到选项时先用方向键移动，再确认。历史记录页需先点「回到游戏」。\n\n右键托盘图标可以更换按键、暂停或退出。按键设置会自动保存。", "翻页笔助手", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        MessageBox.Show("接收器  ·  Wireless Present  " + (connected ? "已连接" : "未连接") + "\n\n仅在已启用的游戏处于前台时改键。键盘的同名键也会生效。\n\n" + rows[0].Text + "\n" + rows[1].Text + "\n" + rows[2].Text + "\n\n在对话画面短按确认键继续，遇到选项时先用方向键移动，再确认。历史记录页需先点「回到游戏」。\n\n右键托盘图标可以更换按键、暂停或退出。按键设置会自动保存。", "翻页笔助手", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     public GalPen()
