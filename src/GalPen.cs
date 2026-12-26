@@ -74,7 +74,7 @@ class GalPen : NativeWindow, IDisposable
     }
 
     // These are the virtual keys reported by the presenter in keyboard mode.
-    static readonly Keys[] source =
+    internal static readonly Keys[] source =
     {
         Keys.PageDown,
         Keys.PageUp,
@@ -86,7 +86,7 @@ class GalPen : NativeWindow, IDisposable
         "上一页   ·   Page Up",
         "播放键   ·   Tab"
     };
-    static readonly Keys[] choices =
+    internal static readonly Keys[] choices =
     {
         Keys.Enter,
         Keys.Down,
@@ -112,12 +112,22 @@ class GalPen : NativeWindow, IDisposable
         "空格    Space",
         "保留原键"
     };
-    static readonly int[] preset =
+    static Preferences settings = new Preferences();
+    static int[] preset { get { return settings.Bindings; } }
+
+    bool SavePreferences(Preferences next)
     {
-        1,
-        2,
-        0
-    };
+        try { next.Save(Preferences.FileName); }
+        catch (Exception ex)
+        {
+            MessageBox.Show("无法保存设置，请检查文件夹权限。\n" + ex.Message, "GalPen");
+            return false;
+        }
+        settings = next;
+        for (int i = 0; i < rows.Length; i++) SetChoice(i, preset[i]);
+        UpdateKeys(true);
+        return true;
+    }
     bool[] bound = new bool[3];
     bool connected, paused, disposed;
     IntPtr target, hook;
@@ -279,7 +289,7 @@ class GalPen : NativeWindow, IDisposable
 
     void Help()
     {
-        MessageBox.Show("接收器  ·  Wireless Present  " + (connected ? "已连接" : "未连接") + "\n\n仅在《星光咖啡馆与死神之蝶》和《千恋＊万花》处于前台时改键。键盘的同名键也会生效。\n\n" + rows[0].Text + "\n" + rows[1].Text + "\n" + rows[2].Text + "\n\n在对话画面短按确认键继续，遇到选项时先用方向键移动，再确认。历史记录页需先点「回到游戏」。\n\n右键托盘图标可以临时更换按键、暂停或退出。重新启动恢复默认键位。", "翻页笔助手", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        MessageBox.Show("接收器  ·  Wireless Present  " + (connected ? "已连接" : "未连接") + "\n\n仅在《星光咖啡馆与死神之蝶》和《千恋＊万花》处于前台时改键。键盘的同名键也会生效。\n\n" + rows[0].Text + "\n" + rows[1].Text + "\n" + rows[2].Text + "\n\n在对话画面短按确认键继续，遇到选项时先用方向键移动，再确认。历史记录页需先点「回到游戏」。\n\n右键托盘图标可以更换按键、暂停或退出。按键设置会自动保存。", "翻页笔助手", MessageBoxButtons.OK, MessageBoxIcon.Information);
     }
 
     public GalPen()
@@ -300,8 +310,9 @@ class GalPen : NativeWindow, IDisposable
                 int a = i, b = j;
                 rows[i].DropDownItems.Add(names[j], null, (s, e) =>
                 {
-                    SetChoice(a, b);
-                    UpdateKeys(true);
+                    int before = preset[a];
+                    preset[a] = b;
+                    if (!SavePreferences(settings)) preset[a] = before;
                 });
             }
 
@@ -343,7 +354,7 @@ class GalPen : NativeWindow, IDisposable
             UpdateKeys(false);
         };
         timer.Start();
-        tray.ShowBalloonTip(3000, "翻页笔助手已启动", connected ? "上一页向上，下一页向下，播放键确认或继续。右键托盘图标可改键或退出。" : "请插入 Wireless Present 接收器。", ToolTipIcon.Info);
+        tray.ShowBalloonTip(3000, "翻页笔助手已启动", connected ? "按键设置已载入。右键托盘图标可改键或退出。" : "请插入 Wireless Present 接收器。", ToolTipIcon.Info);
     }
 
     protected override void WndProc(ref Message m)
@@ -392,6 +403,7 @@ class GalPen : NativeWindow, IDisposable
                 return;
             }
 
+            if (!Preferences.Test()) { Environment.ExitCode = 4; return; }
             Environment.ExitCode = args[0] == "--check" && !HasPen() ? 1 : 0;
             return;
         }
@@ -406,6 +418,8 @@ class GalPen : NativeWindow, IDisposable
                 return;
             }
 
+            try { settings = Preferences.Load(Preferences.FileName); }
+            catch (Exception ex) { MessageBox.Show("暂时使用默认设置。\n" + ex.Message, "GalPen"); }
             using (var p = new GalPen())
                 Application.Run();
         }

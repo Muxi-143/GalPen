@@ -8,7 +8,7 @@ if not exist "%CSC%" (
     exit /b 1
 )
 if not exist bin mkdir bin
-"%CSC%" /nologo /optimize+ /target:winexe /codepage:65001 /win32icon:src\GalPen.ico /out:bin\GalPen.exe src\GalPen.cs
+"%CSC%" /nologo /optimize+ /target:winexe /codepage:65001 /win32icon:src\GalPen.ico /out:bin\GalPen.exe src\*.cs
 if errorlevel 1 exit /b 1
 start "" /wait "bin\GalPen.exe" --self-test
 if errorlevel 1 (
