@@ -10,7 +10,7 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("翻页笔助手")]
 [assembly: AssemblyDescription("GalPen · Windows 翻页笔游戏助手")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 class GalPen : NativeWindow, IDisposable
 {
     [DllImport("user32.dll")]
@@ -99,7 +99,7 @@ class GalPen : NativeWindow, IDisposable
         Keys.Space,
         Keys.None
     };
-    static readonly string[] names =
+    internal static readonly string[] names =
     {
         "确认 / 继续    Enter",
         "向下    ↓",
@@ -269,6 +269,7 @@ class GalPen : NativeWindow, IDisposable
         }
 
         string msg = paused ? "已暂停" : !connected ? "未检测到翻页笔接收器" : !active ? "接收器已连接 · 等待游戏切到前台" : conflict ? "部分按键被其他程序占用" : game + " · 改键已生效";
+        if (window != null) window.DeviceStatus(connected, paused);
         status.Text = msg;
         tray.Text = "翻页笔助手  |  " + (msg.Length > 48 ? msg.Substring(0, 47) + "…" : msg);
     }
@@ -279,6 +280,25 @@ class GalPen : NativeWindow, IDisposable
         rows[i].Text = label[i] + "    →    " + names[value];
         for (int j = 0; j < choices.Length; j++)
             ((ToolStripMenuItem)rows[i].DropDownItems[j]).Checked = j == value;
+    }
+
+    SettingsForm window;
+    static EventWaitHandle showRequest;
+
+    void OpenSettings()
+    {
+        if (window == null)
+        {
+            window = new SettingsForm(settings, SavePreferences, connected, paused);
+            foreach (var row in rows) row.Enabled = false;
+            window.FormClosed += (s, e) => {
+                window = null;
+                foreach (var row in rows) row.Enabled = true;
+            };
+            window.Show();
+        }
+        if (window.WindowState == FormWindowState.Minimized) window.WindowState = FormWindowState.Normal;
+        window.Activate();
     }
 
     void Help()
@@ -295,6 +315,7 @@ class GalPen : NativeWindow, IDisposable
             Enabled = false
         };
         menu.Items.Add(status);
+        menu.Items.Add("打开设置", null, (s, e) => OpenSettings());
         menu.Items.Add(new ToolStripSeparator());
         for (int i = 0; i < 3; i++)
         {
@@ -304,9 +325,9 @@ class GalPen : NativeWindow, IDisposable
                 int a = i, b = j;
                 rows[i].DropDownItems.Add(names[j], null, (s, e) =>
                 {
-                    int before = preset[a];
-                    preset[a] = b;
-                    if (!SavePreferences(settings)) preset[a] = before;
+                    var next = settings.Copy();
+                    next.Bindings[a] = b;
+                    SavePreferences(next);
                 });
             }
 
@@ -333,7 +354,7 @@ class GalPen : NativeWindow, IDisposable
             ContextMenuStrip = menu,
             Visible = true
         };
-        tray.DoubleClick += (s, e) => Help();
+        tray.DoubleClick += (s, e) => OpenSettings();
         release.Tick += (s, e) => Release();
         watch = delegate
         {
@@ -344,11 +365,12 @@ class GalPen : NativeWindow, IDisposable
         UpdateKeys(true);
         timer.Tick += (s, e) =>
         {
+            if (showRequest.WaitOne(0)) OpenSettings();
             connected = HasPen();
             UpdateKeys(false);
         };
         timer.Start();
-        tray.ShowBalloonTip(3000, "翻页笔助手已启动", connected ? "按键设置已载入。右键托盘图标可改键或退出。" : "请插入 Wireless Present 接收器。", ToolTipIcon.Info);
+        OpenSettings();
     }
 
     protected override void WndProc(ref Message m)
@@ -365,6 +387,7 @@ class GalPen : NativeWindow, IDisposable
     public void Dispose()
     {
         disposed = true;
+        if (window != null) window.Close();
         timer.Stop();
         Release();
         if (hook != IntPtr.Zero)
@@ -406,16 +429,23 @@ class GalPen : NativeWindow, IDisposable
         using (var mutex = new Mutex(true, @"Local\YuzuGalPen_1EA7_1066", out created))
         {
             Application.EnableVisualStyles();
-            if (!created)
+            bool newEvent;
+            using (showRequest = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\GalPen_ShowSettings", out newEvent))
             {
-                MessageBox.Show("翻页笔助手已在运行。请右键任务栏托盘中的蓝绿色图标调整按键或退出。", "翻页笔助手");
-                return;
-            }
+                if (!created)
+                {
+                    if (newEvent)
+                        MessageBox.Show("旧版助手正在运行，请右键托盘图标退出旧版，再打开新版。", "GalPen");
+                    else
+                        showRequest.Set();
+                    return;
+                }
 
-            try { settings = Preferences.Load(Preferences.FileName); }
-            catch (Exception ex) { MessageBox.Show("暂时使用默认设置。\n" + ex.Message, "GalPen"); }
-            using (var p = new GalPen())
-                Application.Run();
+                try { settings = Preferences.Load(Preferences.FileName); }
+                catch (Exception ex) { MessageBox.Show("暂时使用默认设置。\n" + ex.Message, "GalPen"); }
+                using (var p = new GalPen())
+                    Application.Run();
+            }
         }
     }
 }
