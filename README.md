@@ -1,18 +1,20 @@
 # GalPen · 翻页笔助手
 
-在 Windows 上用无线翻页笔玩 Galgame。按播放键继续阅读，遇到选项时用上下翻页键移动，再按播放键确认。
+在 Windows 上用无线翻页笔玩 Galgame。按播放键推进对话，遇到选项时用上下翻页键移动，再按播放键确认。
 
-**[下载 GalPen.exe](https://github.com/Muxi-143/GalPen/releases/latest/download/GalPen.exe)**　·　[版本记录与文件校验值](https://github.com/Muxi-143/GalPen/releases)
+**[下载 GalPen.exe](https://github.com/Muxi-143/GalPen/releases/latest/download/GalPen.exe)**　·　[第一次使用](#第一次使用)　·　[版本记录与校验值](https://github.com/Muxi-143/GalPen/releases)
 
-适用于 Windows 10 / 11 和 Wireless Present 接收器（`VID_1EA7&PID_1066`）。单文件运行，无需安装。程序尚未签名。
+**v1.2.0 正式版** · 适用于 Windows 10 / 11 和 Wireless Present 接收器（`VID_1EA7&PID_1066`）。单文件运行，无需安装。程序未签名，建议先核对发布页的 SHA-256。
 
 ## 第一次使用
 
-1. 插入接收器，双击 **GalPen.exe**。已有旧版运行时，请先右键任务栏托盘中的蓝绿色图标，选择「退出助手」。
-2. 查看窗口右上角是否显示「接收器已连接」。默认已勾选《星光咖啡馆与死神之蝶》《千恋＊万花》和《ATRI -My Dear Moments-》。
-3. 点 **保存并收起**，再切到游戏。双击托盘图标可以重新打开设置，右键可以暂停或退出。
+1. 插入接收器，双击 `GalPen.exe`。如果旧版正在运行，先右键单击任务栏托盘中的蓝绿色图标，选择「退出助手」。
+2. 查看窗口右上角是否显示「接收器已连接」。默认勾选《星光咖啡馆与死神之蝶》《千恋＊万花》和《ATRI -My Dear Moments-》。其他游戏可[手动添加](#添加游戏和改键)。
+3. 点「保存并收起」，切到游戏，按播放键试试。双击托盘图标可重新打开设置，右键单击可暂停或退出。
 
-![GalPen 设置窗口](docs/settings.png)
+<p align="center"><img src="docs/settings.png" alt="GalPen 设置窗口中的接收器状态、游戏列表和按键映射"></p>
+
+## 默认按键
 
 | 翻页笔 | 接收器发出的键 | 游戏收到的键 | 用途 |
 | --- | --- | --- | --- |
@@ -36,11 +38,11 @@
 
 ## 从源码构建
 
-只想使用软件时，直接下载页面上方的 **GalPen.exe** 即可。
+选择 **Code → Download ZIP**，解压后双击 [`build.cmd`](build.cmd)。这个脚本会调用 .NET Framework 4.x 自带的 C# 编译器，把 `src` 中的源码和图标生成到 `bin\GalPen.exe`，并执行 `--self-test`。重新编译前请先退出该文件运行的助手。
 
-想修改程序时，选择 **Code → Download ZIP**，解压后双击 `build.cmd`。这个脚本会调用 .NET Framework 4.x 自带的 C# 编译器，把 `src` 中的源码和图标生成到 `bin\GalPen.exe`，并执行 `--self-test`。重新编译前请先退出该文件运行的助手。
+## 检查接收器
 
-插入翻页笔接收器后，还可以在项目目录用 PowerShell 检查设备。
+插入接收器后，在项目目录打开 PowerShell，运行下面的命令。
 
 ```powershell
 (Start-Process .\bin\GalPen.exe -ArgumentList '--check' -Wait -PassThru).ExitCode
